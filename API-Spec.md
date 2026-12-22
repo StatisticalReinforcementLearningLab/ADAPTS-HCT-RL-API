@@ -226,6 +226,15 @@ earlier day; 3=open yesterday without a completed diary; 4=open yesterday
 with a completed diary. A technical analytics gap is miss; the learner carries
 forward the last observed category, defaulting to 1.
 
+Ideas about better engagement 
+- Time spent on the app
+- Viewing historical content: (did we view past content)
+  - Meme viewing
+  - Message library (favorate a message)
+- Game (but may not be good)
+
+We will keep the current engagement design. Ziping will investigate these new indicators to see whether they are informative and make changes before the 60 dyads deployment. 
+
 **Burden:** start at 0 and advance once per decision:
 `b_next = gamma * b_current + delivered`, where `delivered` is 1 only for a
 successful supportive-message delivery. `gamma` is 13/14 for AYA and 6/7 for
@@ -282,7 +291,11 @@ no API decision can be obtained.
 | Validation failure, crash, or timeout | No new policy published; retain the prior valid policy |
 | Empty agent batch | Skip that agent's fit |
 | One action cannot be paired or its reward fails | Defer or omit that action; process eligible observations |
-| Publication after Monday 06:00 | Retain for diagnosis; keep the prior valid policy for the week |
+| Ordinary publication after the weekly deadline | Keep the prior valid policy and retain the late fit for diagnosis |
+
+An approved [pilot maintenance release](POLICY-REFRESH.md) can replace all
+three policies together on any day after the weekly update. It takes effect
+at publication. Retries of earlier decisions return the original results.
 
 An agent without a valid policy uses the saved API 50/50 fallback. The host
 resends missed `/update` calls; the API does not schedule them. Missing alarm
