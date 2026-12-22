@@ -68,7 +68,8 @@ def test_standardize_rejects_wrong_length_and_nonfinite():
         F.standardize(F.CP, [1.0, 2.0, float("nan"), 0, 0, 0, 0])
 
 
-def test_aya_design_state_hand_built_snapshot(learner_app):
+@pytest.mark.parametrize("response", [1, "skipped"])
+def test_aya_design_state_hand_built_snapshot(learner_app, response):
     add_group("d1", datetime.date(2026, 1, 5))
     up = add_upload(
         "d1",
@@ -77,7 +78,7 @@ def test_aya_design_state_hand_built_snapshot(learner_app):
             aya_app_engagement=3,
             aya_app_burden=2.5,
             current_game_on=1,
-            previous_med_adherence=1,
+            previous_med_adherence=response,
             aya_diary_mood=4,
             aya_diary_physical="miss",
             relationship_quality_aya=3.5,
@@ -156,7 +157,8 @@ def test_engagement_locf_and_default(learner_app):
     assert learner.build_design_state("d2", F.AYA, other, T0)["raw"][1] == 1.0
 
 
-def test_rel_design_state_with_previous_week_mean_level(learner_app):
+@pytest.mark.parametrize("response", [1, "skipped"])
+def test_rel_design_state_with_previous_week_mean_level(learner_app, response):
     add_group("d1", datetime.date(2026, 1, 5))
     # Four AYA decisions in the previous week; three have outcome uploads by
     # decision time (levels 2, 1, 0). The last is a Sunday AM decision whose
@@ -170,7 +172,7 @@ def test_rel_design_state_with_previous_week_mean_level(learner_app):
     for i, ts in enumerate(times):
         ds = {"slot": "am", "day_in_study": ts.day - 4, "week_in_study": 1}
         add_action("d1", F.AYA, i, ts, action=0, action_prob=0.5, design_state=ds)
-    add_upload("d1", datetime.datetime(2026, 1, 6, 19, 25), snapshot(day_in_study=2, slot="pm", previous_med_adherence=1))
+    add_upload("d1", datetime.datetime(2026, 1, 6, 19, 25), snapshot(day_in_study=2, slot="pm", previous_med_adherence=response))
     add_upload("d1", datetime.datetime(2026, 1, 7, 19, 25), snapshot(day_in_study=3, slot="pm", previous_med_adherence=0))
     add_upload("d1", datetime.datetime(2026, 1, 8, 19, 25), snapshot(day_in_study=4, slot="pm", previous_med_adherence="miss"))
     decision = datetime.datetime(2026, 1, 12, 6, 0)
@@ -228,6 +230,7 @@ def test_design_state_layout_is_validated():
 
 def test_aya_level_encoding():
     assert learner.aya_level(1) == 2
+    assert learner.aya_level("skipped") == 2
     assert learner.aya_level(0) == 1
     assert learner.aya_level("miss") == 0
     assert learner.aya_level(None) == 0
@@ -236,6 +239,7 @@ def test_aya_level_encoding():
 
 def test_compute_reward_every_branch(learner_app):
     assert learner.compute_reward(F.AYA, snapshot(previous_med_adherence=1)) == (1.0, 2.0)
+    assert learner.compute_reward(F.AYA, snapshot(previous_med_adherence="skipped")) == (1.0, 2.0)
     assert learner.compute_reward(F.AYA, snapshot(previous_med_adherence=0)) == (0.5, 1.0)
     assert learner.compute_reward(F.AYA, snapshot(previous_med_adherence="miss")) == (0.0, 0.0)
     assert learner.compute_reward(F.CP, snapshot(daily_diary_completed=True, cp_diary_mood=4)) == (0.8, 4.0)

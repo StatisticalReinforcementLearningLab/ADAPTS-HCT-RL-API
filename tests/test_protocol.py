@@ -39,7 +39,7 @@ EXPECTED_SCHEMA = {
     "aya_app_engagement": "engagement_or_miss",
     "aya_app_burden": "nonneg_float",
     "aya_missing_rate_7d": "unit_interval",
-    "previous_med_adherence": "binary_or_miss",
+    "previous_med_adherence": "medication_or_miss",
     "prompted_by_message": "bool",
     "aya_messages_delivered_week": "nonneg_int",
     "cp_diary_mood": "item_1_5_or_miss",
@@ -119,6 +119,8 @@ def test_check_snapshot_kinds(data, kind, field, message):
         ("unit_interval", [0, 1, 0.5], [None, "miss", True, "0.5"], [1.01, -0.2]),
         ("unit_interval_or_miss", [0, 1, 0.3, "miss", None], [True, "x"], [1.5, -1]),
         ("binary_or_miss", [0, 1, "miss", None], [True, False, 0.5, "1"], [2, -1]),
+        ("medication_or_miss", [0, 1, "skipped", "miss", None],
+         [True, False, "1", "paused", "missed", "Skipped", 0.5], [2, -1]),
         ("item_1_5_or_miss", [1, 3, 5, "miss", None], [2.5, True, "3"], [0, 6, 7]),
         ("score_1_5_or_miss", [1, 2.75, 5, "miss", None], [True, "4"], [0.99, 5.01]),
         ("engagement_or_miss", [1, 4, "miss", None], [1.5, True], [0, 5]),
@@ -155,6 +157,7 @@ def test_type_error_endings_match_monitoring_spec_6_4_1():
         "unit_interval": "must be a number between 0 and 1.",
         "binary": "must be 0 or 1.",
         "binary_or_miss": "must be 0, 1, or 'miss'.",
+        "medication_or_miss": "must be 0, 1, 'skipped', or 'miss'.",
         "float_or_miss": "must be numeric or 'miss'.",
         "item_1_5_or_miss": "must be an integer from 1 through 5, or 'miss'.",
         "score_1_5_or_miss": "must be a number from 1 through 5, or 'miss'.",
@@ -240,6 +243,16 @@ def test_project_snapshot_keeps_the_legacy_keys():
     assert rel["prior_game_action"] == 1
     assert set(CONTEXT_SCHEMAS["dyad_game"]) <= set(rel)
     assert validate_context("dyad_game", rel) == (True, "")
+
+
+def test_skipped_is_medication_only_and_projects_as_taken_for_legacy_learners():
+    raw = full_snapshot(previous_med_adherence="skipped")
+    assert check_snapshot(raw) is None
+    for field in ("current_game_on", "prior_game_action"):
+        assert check_snapshot({**raw, field: "skipped"}).field == field
+    assert project_snapshot("aya_message", raw, 0)["prior_med_adherence"] == 1
+    assert outcome_from_snapshot("aya_message", raw)["med_adherence"] == 1
+    assert raw["previous_med_adherence"] == "skipped"
 
 
 def test_legacy_cp_outcome_uses_the_diary_mood():

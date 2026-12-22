@@ -137,8 +137,8 @@ Not configurable (structural):
   h is g without the agent's own app burden (AYA, CP), and f is
   `[1, engagement, burden, game]` (AYA, CP) or `[1, relationship quality]` (REL);
 - the reward definitions (`main_new.tex` §5.3). The native reward ranges are
-  **[0, 2]** for AYA (levels 2 / 1 / 0 for a dose reported taken / reported
-  missed / no report), **[0, 5]** for CP (the CP diary mood if the diary was
+  **[0, 2]** for AYA (pre-pilot levels 2 / 1 / 0 for taken or skipped /
+  reported missed / no report), **[0, 5]** for CP (the CP diary mood if the diary was
   completed, else 0), and **[0, 5 + 2·w_adh]** for REL; so
   r_max = 2, 5, 5 + 2·w_adh;
 - the standardization (`main_new.tex` §5.4, eq. (range-std)): every state

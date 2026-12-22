@@ -378,6 +378,7 @@ Only the first wrong field is reported.
 | `unit_interval` | `must be a number between 0 and 1.` |
 | `binary` | `must be 0 or 1.` |
 | `binary_or_miss` | `must be 0, 1, or 'miss'.` |
+| `medication_or_miss` (only `previous_med_adherence`) | `must be 0, 1, 'skipped', or 'miss'.` |
 | `float_or_miss` | `must be numeric or 'miss'.` |
 | `item_1_5_or_miss` | `must be an integer from 1 through 5, or 'miss'.` |
 | `score_1_5_or_miss` | `must be a number from 1 through 5, or 'miss'.` |

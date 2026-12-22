@@ -133,7 +133,7 @@ SNAPSHOT_FIELDS: dict[str, str] = {
     "aya_app_engagement": "engagement_or_miss",
     "aya_app_burden": "nonneg_float",
     "aya_missing_rate_7d": "unit_interval",
-    "previous_med_adherence": "binary_or_miss",
+    "previous_med_adherence": "medication_or_miss",
     "prompted_by_message": "bool",
     "aya_messages_delivered_week": "nonneg_int",
     # CP-side
@@ -802,6 +802,8 @@ def _encoding_ok(encoding: str, value: Any) -> bool:
         return _is_number(value) and value >= 0
     if base == "unit_interval":
         return _is_number(value) and 0 <= value <= 1
+    if base == "medication":
+        return value == "skipped" or value is None or (_is_int(value) and value in (0, 1))
     if base == "binary":
         return _is_int(value) and value in (0, 1)
     if base == "item_1_5":

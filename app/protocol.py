@@ -52,7 +52,7 @@ SNAPSHOT_SCHEMA: dict[str, str] = {
     "aya_app_engagement": "engagement_or_miss",
     "aya_app_burden": "nonneg_float",
     "aya_missing_rate_7d": "unit_interval",
-    "previous_med_adherence": "binary_or_miss",
+    "previous_med_adherence": "medication_or_miss",
     "prompted_by_message": "bool",
     "aya_messages_delivered_week": "nonneg_int",
     # CP-side
@@ -127,6 +127,7 @@ FIELD_TYPES: dict[str, _FieldType] = {
     "unit_interval_or_miss": _FieldType("real", 0, 1, True, "must be a number between 0 and 1, or 'miss'."),
     "binary": _FieldType("int", 0, 1, False, "must be 0 or 1."),
     "binary_or_miss": _FieldType("int", 0, 1, True, "must be 0, 1, or 'miss'."),
+    "medication_or_miss": _FieldType("int", 0, 1, True, "must be 0, 1, 'skipped', or 'miss'."),
     "float_or_miss": _FieldType("real", None, None, True, "must be numeric or 'miss'."),
     "item_1_5_or_miss": _FieldType("int", 1, 5, True, "must be an integer from 1 through 5, or 'miss'."),
     "score_1_5_or_miss": _FieldType("real", 1, 5, True, "must be a number from 1 through 5, or 'miss'."),
@@ -176,7 +177,9 @@ def check_field(field_name: str, field_type: str, value: Any) -> SnapshotIssue |
 
     if spec.miss and is_missing(value):
         return None
-    # JSON booleans are not numbers; strings other than "miss" and null are type errors.
+    if field_type == "medication_or_miss" and value == "skipped":
+        return None
+    # JSON booleans and remaining strings are not numbers.
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return type_issue
     if isinstance(value, float) and not math.isfinite(value):
@@ -449,6 +452,11 @@ def _miss_if_null(value: Any) -> Any:
     return MISSING_TOKEN if value is None else value
 
 
+def _legacy_adherence(value: Any) -> Any:
+    """Project the raw medication report onto the older binary learner inputs."""
+    return 1 if value == "skipped" else _miss_if_null(value)
+
+
 def project_snapshot(
     decision_type: str, snapshot: dict[str, Any], decision_idx: int
 ) -> dict[str, Any]:
@@ -471,7 +479,7 @@ def project_snapshot(
     if decision_type == "aya_message":
         return {
             **book,
-            "prior_med_adherence": _miss_if_null(snapshot["previous_med_adherence"]),
+            "prior_med_adherence": _legacy_adherence(snapshot["previous_med_adherence"]),
             "aya_diary": {
                 "mood": _miss_if_null(snapshot["aya_diary_mood"]),
                 "physical": _miss_if_null(snapshot["aya_diary_physical"]),
@@ -520,7 +528,7 @@ def outcome_from_snapshot(
     """
     if decision_type == "aya_message":
         return {
-            "med_adherence": _miss_if_null(snapshot["previous_med_adherence"]),
+            "med_adherence": _legacy_adherence(snapshot["previous_med_adherence"]),
             "prompted_by_message": bool(snapshot["prompted_by_message"]),
             "decision_type": "aya_message",
         }

@@ -88,7 +88,7 @@ def compute_reward(
 
 
 def aya_level(previous_med_adherence) -> int:
-    """AYA reward level (contract D6): 2 if adherence == 1, 1 if 0, 0 if "miss"/null."""
+    """AYA reward level (D6): 2 for 1 or "skipped", 1 for 0, 0 for "miss"/null."""
     return _rewards.aya_level(previous_med_adherence)
 
 

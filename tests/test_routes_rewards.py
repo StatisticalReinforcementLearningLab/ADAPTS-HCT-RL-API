@@ -93,6 +93,17 @@ def test_aya_rewards_pair_with_the_opposite_slot(dyad):
     assert pm.outcome["outcome_upload_rid"] == rids["closing"]
 
 
+def test_skipped_report_is_preserved_and_scored_like_taken(dyad):
+    rids = _week_one(dyad, closing={"previous_med_adherence": "skipped", "prompted_by_message": True})
+    upload_row = DataUpload.query.filter_by(rid=rids["closing"]).one()
+    assert upload_row.data["previous_med_adherence"] == "skipped"
+    derive_study_data()
+    pm = _sd("aya_message", 1)
+    assert pm.outcome["fields"] == {"slot": "am", "previous_med_adherence": "skipped"}
+    assert pm.outcome["reward_native"] == 2.0
+    assert pm.reward == _sd("aya_message", 0).reward == 1.0
+
+
 def test_cp_reward_is_the_next_mornings_diary(dyad):
     rids = _week_one(dyad)
     derive_study_data()

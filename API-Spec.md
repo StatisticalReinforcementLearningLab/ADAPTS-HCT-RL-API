@@ -1,8 +1,9 @@
 # ADAPTS-HCT RL API specification
 
-**Review status — November 27, 2026.** Sections 1–8 describe the existing
-interface. [Section 9](#upload-contract-review-draft) proposes a dated-report
-upload format and remains awaiting review and implementation.
+**December 22, 2026.** Sections 1–8 describe the flat interface. The new
+`"skipped"` value in [§4.1](#41-field-dictionary) requires the updated API.
+Wait for deployment confirmation before sending it. [Section 9](#upload-contract-review-draft)
+is a draft dated-report format awaiting review and implementation.
 
 ## 1. Overview
 
@@ -188,7 +189,7 @@ be finite; JSON booleans are not numbers. `miss` below means `"miss"` or `null`.
 | `aya_app_engagement` | Integer 1–4 or miss | Engagement category below |
 | `aya_app_burden` | Number ≥0 | AYA delivery dose trace below |
 | `aya_missing_rate_7d` | Number [0,1] | Missed expected AYA check-ins / expected check-ins over the trailing seven days: two adherence reports and one diary per day |
-| `previous_med_adherence` | 0, 1, or miss | AM: previous PM window; PM: same-day AM window; 1=taken, 0=reported missed |
+| `previous_med_adherence` | `1`, `0`, `"skipped"`, or miss | For AM uploads use the previous PM window. For PM uploads use the same day's AM window. |
 | `prompted_by_message` | Boolean | Successful AYA message delivery for that medication window; legacy convention requires false when adherence is missing |
 | `aya_messages_delivered_week` | Integer ≥0 | Successful deliveries in the current week; final prior-week count at week closing |
 | `cp_diary_mood` | Integer 1–5 or miss | Yesterday's CP mental-health diary, at both AM and PM uploads |
@@ -206,6 +207,13 @@ be finite; JSON booleans are not numbers. `miss` below means `"miss"` or `null`.
 | `cp_diary_summary` | Number [0,1] or miss | CP analogue of the AYA summary |
 | `weekly_survey_completed` | Boolean | Legacy combined flag: both weekly relationship scores present |
 | `weekly_relationship_score` | Number ≥0 | Legacy equal-weight mean when both scores are present, otherwise 0; not the pilot learner's REL reward |
+
+**Medication reports.** Send `1` for taken, `0` for reported missed, and
+`"previous_med_adherence": "skipped"` for an explicit skip. Use `"miss"`
+or `null` for no report. A skip counts as a submitted check-in for
+`aya_missing_rate_7d`. Preserve the original response. For pre-pilot
+scoring, both taken and skipped give AYA level 2 (normalized reward 1).
+The same level enters the next AYA state and the REL prior-week mean.
 
 The host assigns `day_in_study`, `week_in_study`, and `slot` to the scheduled
 period; the API checks day/week consistency but does not derive these fields
@@ -377,7 +385,8 @@ existing rolling window to the specified completed Monday–Sunday week.
 ### 9.4 Adherence corrections
 
 `response` is `taken`, `missed`, `skipped`, `paused`, or `null` for a
-non-reported status. Preserve every accepted revision. Each fit selects the
+non-reported status. For an explicit skip, send `"status": "reported"`
+and `"response": "skipped"`. Preserve every accepted revision. Each fit selects the
 highest eligible revision received before its cutoff; an older arrival cannot
 replace a newer one. Conflicting reuse of a revision is rejected. Reporting,
 late-entry, and correction windows remain open decisions.
@@ -417,7 +426,7 @@ not a cached response from another period.
 
 | Agent | Native reward |
 |---|---|
-| AYA | Taken=2; reported missed=1; final non-response=0. Skipped/paused mapping remains open. |
+| AYA | Taken or skipped = 2, reported missed = 1, final non-response = 0. Scoring for paused remains open. |
 | CP | Reported mental-health value; final non-response=0 |
 | REL | Both respond: `(q_aya + 2*q_cp) / 3`; one responds: that role's score; neither responds: 0 |
 
@@ -502,7 +511,7 @@ curl --request POST \
         "slot": "am",
         "revision": 1,
         "status": "reported",
-        "response": "taken",
+        "response": "skipped",
         "observed_at": "2026-12-02T09:10:00-05:00",
         "reporting_closes_at": "2026-12-02T23:59:59-05:00"
       }
@@ -587,7 +596,7 @@ JSON
 | Item | Decision needed |
 |---|---|
 | Retry key | Retain `upload_id`, or use report identities and request audit |
-| Medication | Actual answer codes; skipped/paused mapping; reporting, late-entry, and correction windows |
+| Medication | Remaining host answer codes, paused handling, reporting, late-entry and correction windows |
 | Measures | Fixed questions, anchors, coding, and administration schedule |
 | Hospitalization | Timestamp availability, exclusion boundaries, date-only data, and unknown-coverage treatment |
 | Delivery | References distinguishing retries, duplicate sends, repeated evidence, and host-local fallbacks |

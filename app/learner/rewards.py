@@ -58,10 +58,12 @@ def _number(value: Any) -> float | None:
 
 def aya_level(previous_med_adherence) -> int:
     """
-    AYA reward level (main_new.tex eq. (reward-aya); contract D6): ``2`` if the
-    dose was reported taken (``1``), ``1`` if reported missed (``0``), ``0`` if
-    there is no usable report (``"miss"``, ``null`` or anything else).
+    AYA level for rewards and state. The pre-pilot scores a reported skip
+    like taken (level 2), a reported missed dose as 1 and no report as 0.
+    The original response stays in the upload and the paired outcome.
     """
+    if previous_med_adherence == "skipped":
+        return 2
     value = _number(previous_med_adherence)
     if value == 1.0:
         return 2
